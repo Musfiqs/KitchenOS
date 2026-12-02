@@ -1,0 +1,1382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KitchenOS — Restaurant Kitchen Management Simulator</title>
+<style>
+:root{
+  --bg:#110f0d; --bg2:#1a1613; --card:#221c17; --card2:#2b241d; --line:#3b3128;
+  --cream:#f6ead4; --cream2:#e9d7b5; --muted:#a89c89; --orange:#ff7a1a; --amber:#ffb627;
+  --green:#2fd48a; --red:#ff5a4d; --blue:#5aa9ff; --gold:#ffd24a;
+  --shadow:0 10px 30px rgba(0,0,0,.45);
+  --font:'Segoe UI',system-ui,-apple-system,'Helvetica Neue',Roboto,Arial,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:var(--font);color:var(--cream);min-height:100vh;overflow-x:hidden;
+  background:
+    radial-gradient(1100px 600px at 10% -10%,rgba(255,122,26,.16),transparent 60%),
+    radial-gradient(900px 500px at 100% 0%,rgba(47,212,138,.10),transparent 60%),
+    radial-gradient(800px 600px at 50% 120%,rgba(255,182,39,.10),transparent 60%),
+    var(--bg);
+}
+button{font-family:inherit;cursor:pointer;border:0;color:inherit}
+button:disabled{opacity:.45;cursor:not-allowed}
+.hide{display:none!important}
+
+/* ---------- Header ---------- */
+.top{
+  position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:18px;flex-wrap:wrap;
+  padding:10px 22px;background:rgba(17,15,13,.82);backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--line);
+}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;font-size:24px;
+  background:linear-gradient(145deg,#ff9a2e,#ff5a1a 60%,#c93a0a);box-shadow:0 6px 18px rgba(255,100,20,.45),inset 0 1px 0 rgba(255,255,255,.35)}
+.wordmark{font-size:23px;font-weight:900;letter-spacing:-.5px;line-height:1}
+.wordmark b{color:var(--orange)}
+.tagline{font-size:10.5px;color:var(--muted);letter-spacing:2.2px;text-transform:uppercase;margin-top:3px}
+.shiftbox{flex:1;min-width:260px;max-width:520px;margin-left:auto}
+.shiftrow{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:5px;gap:10px}
+.shiftrow b{color:var(--cream);font-size:13px}
+.goal{height:10px;border-radius:99px;background:#0c0a09;border:1px solid var(--line);overflow:hidden;position:relative}
+.goal i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--orange),var(--amber),var(--green));border-radius:99px;transition:width .3s}
+.goal.done i{box-shadow:0 0 14px var(--green)}
+.timebar{height:4px;margin-top:5px;border-radius:9px;background:#0c0a09;overflow:hidden}
+.timebar i{display:block;height:100%;width:0;background:var(--blue)}
+.top-actions{display:flex;gap:8px;align-items:center}
+.iconbtn{width:40px;height:40px;border-radius:12px;background:var(--card2);border:1px solid var(--line);font-size:18px;transition:.15s}
+.iconbtn:hover{transform:translateY(-1px);border-color:var(--orange)}
+
+/* ---------- Layout ---------- */
+.wrap{max-width:1500px;margin:0 auto;padding:18px 22px 50px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:18px;margin-top:18px}
+.col{display:flex;flex-direction:column;gap:18px;min-width:0}
+.panel{
+  background:linear-gradient(180deg,var(--card),#1c1713);border:1px solid var(--line);border-radius:20px;
+  padding:16px;box-shadow:var(--shadow);position:relative;min-width:0
+}
+.panel h2{font-size:15px;letter-spacing:.4px;display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.panel h2 small{font-weight:500;color:var(--muted);font-size:12px;margin-left:auto}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green)}
+
+/* ---------- HUD ---------- */
+.hud{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.stat{
+  background:linear-gradient(160deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:16px;
+  padding:12px 14px;position:relative;overflow:hidden;box-shadow:0 6px 16px rgba(0,0,0,.3)
+}
+.stat::after{content:"";position:absolute;right:-24px;top:-24px;width:80px;height:80px;border-radius:50%;background:var(--glow,rgba(255,122,26,.12));filter:blur(8px)}
+.stat .lab{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:1.3px;display:flex;align-items:center;gap:6px}
+.stat .val{font-size:26px;font-weight:800;margin-top:4px;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+.stat .sub{font-size:11px;color:var(--muted);margin-top:2px;min-height:14px}
+.stat.hero{background:linear-gradient(150deg,#3a2615,#241a12);border-color:#5a3a1c}
+.mini{height:5px;border-radius:9px;background:#0c0a09;margin-top:7px;overflow:hidden}
+.mini i{display:block;height:100%;width:0;border-radius:9px;transition:width .3s}
+.stars{position:relative;display:inline-block;font-size:21px;letter-spacing:2px;line-height:1;color:#4a4036}
+.stars i{position:absolute;left:0;top:0;overflow:hidden;white-space:nowrap;color:var(--gold);font-style:normal;width:100%;text-shadow:0 0 10px rgba(255,210,74,.5)}
+.combo{color:var(--amber)}
+.combo.hot{animation:pop .5s ease infinite alternate;color:var(--orange)}
+@keyframes pop{to{transform:scale(1.08)}}
+.bump{animation:bump .35s ease}
+@keyframes bump{40%{transform:scale(1.18)}}
+
+/* ---------- Kitchen floor ---------- */
+.floor{display:grid;grid-template-columns:repeat(auto-fit,minmax(235px,1fr));gap:14px}
+.station{
+  border-radius:18px;border:1px solid var(--line);background:linear-gradient(180deg,#2a221b,#1f1914);
+  overflow:hidden;position:relative;transition:box-shadow .25s,border-color .25s
+}
+.station.cooking{border-color:var(--tint);box-shadow:0 0 0 1px var(--tint),0 8px 30px -8px var(--tint)}
+.station.broken{border-color:var(--red);box-shadow:0 0 0 1px var(--red),0 8px 30px -8px var(--red)}
+.st-head{display:flex;align-items:center;justify-content:space-between;padding:10px 12px 0;gap:8px}
+.st-name{font-weight:800;font-size:14px}
+.chip{font-size:10px;font-weight:800;letter-spacing:1px;padding:3px 8px;border-radius:99px;background:#0e0c0a;color:var(--muted);border:1px solid var(--line)}
+.station.cooking .chip{background:var(--tint);color:#1a120a;border-color:transparent}
+.station.broken .chip{background:var(--red);color:#fff;border-color:transparent}
+.stage{
+  position:relative;height:128px;margin:10px 12px 0;border-radius:14px;overflow:hidden;
+  background:conic-gradient(#30271f 25%,#281f19 0 50%,#30271f 0 75%,#281f19 0) 0 0/34px 34px;
+  border:1px solid #14100d
+}
+.stage::after{content:"";position:absolute;left:0;right:0;bottom:0;height:34px;background:linear-gradient(180deg,#8d8d92,#55555a 55%,#3a3a3e);border-top:2px solid #b8b8bd}
+.chef{position:absolute;left:14px;bottom:20px;font-size:56px;z-index:3;filter:drop-shadow(0 6px 4px rgba(0,0,0,.5))}
+.station.cooking .chef{animation:bob .55s ease-in-out infinite}
+.station.boosted .chef{animation-duration:.28s}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-7px) rotate(-4deg)}}
+.plate{
+  position:absolute;right:20px;bottom:16px;width:74px;height:74px;border-radius:50%;z-index:3;display:grid;place-items:center;font-size:36px;
+  background:radial-gradient(circle at 35% 30%,#fff,#d7d7d7 65%,#a9a9a9);box-shadow:0 6px 10px rgba(0,0,0,.5),inset 0 -4px 8px rgba(0,0,0,.2)
+}
+.plate span{filter:saturate(.35) opacity(.55);transition:.3s}
+.station.cooking .plate span{filter:none;animation:throb 1s ease-in-out infinite}
+@keyframes throb{50%{transform:scale(1.15)}}
+.fx{position:absolute;right:0;left:90px;bottom:42px;height:80px;z-index:2;opacity:0;transition:opacity .3s;pointer-events:none}
+.station.cooking .fx{opacity:1}
+.fx span{position:absolute;bottom:0;font-size:20px;animation:rise 1.6s linear infinite}
+.fx span:nth-child(1){left:8%;animation-delay:0s}
+.fx span:nth-child(2){left:32%;animation-delay:.45s}
+.fx span:nth-child(3){left:56%;animation-delay:.9s}
+.fx span:nth-child(4){left:78%;animation-delay:1.2s}
+@keyframes rise{0%{transform:translateY(0) scale(.7);opacity:0}20%{opacity:1}100%{transform:translateY(-58px) scale(1.25);opacity:0}}
+.station.broken .stage{filter:grayscale(.8) brightness(.7)}
+.alarm{position:absolute;inset:0;z-index:5;display:none;place-items:center;font-weight:900;font-size:13px;letter-spacing:2px;color:#fff;background:repeating-linear-gradient(45deg,rgba(255,60,50,.35) 0 14px,rgba(0,0,0,.35) 14px 28px)}
+.station.broken .alarm{display:grid;animation:blink .8s steps(2) infinite}
+@keyframes blink{50%{opacity:.55}}
+.st-body{padding:10px 12px 12px}
+.st-meta{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:6px;gap:6px}
+.st-meta b{color:var(--cream)}
+.lvl{color:var(--gold);letter-spacing:1px}
+.orderline{font-size:12.5px;min-height:18px;margin-bottom:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar{height:13px;background:#0c0a09;border-radius:99px;overflow:hidden;border:1px solid #000;position:relative}
+.bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--tint),#fff6);transition:width .12s linear;
+  background-image:linear-gradient(90deg,var(--tint),var(--tint)),repeating-linear-gradient(45deg,rgba(255,255,255,.22) 0 8px,transparent 8px 16px);
+  background-blend-mode:overlay}
+.station.cooking .bar i{animation:stripe 1s linear infinite;background-size:auto,32px 32px}
+@keyframes stripe{to{background-position:0 0,32px 0}}
+.trow{display:flex;justify-content:space-between;align-items:baseline;margin-top:6px}
+.timer{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
+.pct{font-size:12px;color:var(--muted)}
+.st-actions{display:flex;gap:6px;margin-top:8px}
+.btn-s{flex:1;padding:7px 8px;border-radius:10px;font-size:12px;font-weight:700;background:#0e0c0a;border:1px solid var(--line);transition:.15s}
+.btn-s:hover:not(:disabled){border-color:var(--amber);color:var(--amber)}
+.btn-s.boost{background:linear-gradient(180deg,#4a3410,#2e200a);border-color:#7a5518;color:var(--amber)}
+.btn-s.repair{background:linear-gradient(180deg,#5a1d19,#3a1210);border-color:#a8342b;color:#ffd0cb}
+
+/* ---------- KDS board ---------- */
+.board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.bcol{background:#15110e;border:1px solid var(--line);border-radius:16px;padding:10px;min-height:260px;display:flex;flex-direction:column}
+.bhead{display:flex;align-items:center;justify-content:space-between;font-weight:900;letter-spacing:1.3px;font-size:13px;padding:2px 4px 10px}
+.bhead .cnt{min-width:26px;height:26px;border-radius:99px;display:grid;place-items:center;font-size:12px;color:#fff;background:var(--orange)}
+.bcol.cook .bhead .cnt{background:var(--amber);color:#1a120a}
+.bcol.ready .bhead .cnt{background:var(--green);color:#06210f}
+.bbody{display:flex;flex-direction:column;gap:9px;max-height:430px;overflow-y:auto;padding-right:2px;flex:1}
+.bbody:empty::before{content:attr(data-empty);color:#6d6254;font-size:12.5px;text-align:center;margin:auto;padding:30px 10px}
+.ticket{
+  background:linear-gradient(180deg,#fbf2df,#f0e0bf);color:#2a1d10;border-radius:12px;padding:9px 11px;border-left:6px solid #b9a37a;
+  box-shadow:0 5px 12px rgba(0,0,0,.35);animation:slidein .3s ease;position:relative;flex-shrink:0
+}
+.ticket.pri1{border-left-color:var(--red)}
+.ticket.pri2{border-left-color:var(--gold);background:linear-gradient(180deg,#fff3c9,#f6dc8e)}
+.ticket.critic{outline:2px dashed #8b5cf6}
+.ticket.leaving{animation:out .3s ease forwards}
+@keyframes slidein{from{opacity:0;transform:translateY(-14px) scale(.96)}}
+@keyframes out{to{opacity:0;transform:scale(.9) translateX(30px)}}
+.tk-top{display:flex;align-items:center;gap:6px;font-size:12px}
+.tk-top b{font-size:14.5px}
+.tk-st{margin-left:auto;font-size:11px;color:#6a5738;font-weight:700}
+.badge{font-size:9.5px;font-weight:900;letter-spacing:.8px;padding:2px 6px;border-radius:99px;color:#fff}
+.badge.vip{background:#b8860b}.badge.rush{background:var(--red)}.badge.critic{background:#7c3aed}
+.tk-items{font-size:13px;margin:5px 0 6px;line-height:1.45}
+.tk-mid{display:flex;align-items:center;gap:7px}
+.mood{font-size:17px;width:22px;text-align:center}
+.pbar{flex:1;height:8px;border-radius:9px;background:#d6c39b;overflow:hidden}
+.pbar i{display:block;height:100%;border-radius:9px;background:var(--green);transition:width .15s linear}
+.pbar i.warn{background:var(--amber)}.pbar i.bad{background:var(--red)}
+.pt{font-size:11px;font-weight:700;color:#6a5738;min-width:34px;text-align:right;font-variant-numeric:tabular-nums}
+.tk-foot{display:flex;align-items:center;justify-content:space-between;margin-top:6px;font-size:11.5px;color:#6a5738;gap:6px;min-height:30px}
+.tk-foot .price{font-weight:800;color:#2a1d10}
+.cookbar{height:5px;border-radius:9px;background:#d6c39b;margin-top:5px;overflow:hidden}
+.cookbar i{display:block;height:100%;width:0;background:var(--orange)}
+.serve{
+  background:linear-gradient(180deg,#34e69a,#17a566);color:#052914;font-weight:900;padding:7px 14px;border-radius:9px;font-size:13px;
+  box-shadow:0 3px 0 #0b6b40,0 6px 12px rgba(0,0,0,.25);animation:glow 1s ease-in-out infinite alternate
+}
+.serve:active{transform:translateY(2px);box-shadow:0 1px 0 #0b6b40}
+@keyframes glow{to{filter:brightness(1.18)}}
+
+/* ---------- Charts ---------- */
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.chart-card{background:#15110e;border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.chart-card h3{font-size:12px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px;display:flex;justify-content:space-between}
+.chart-card h3 b{color:var(--cream)}
+canvas.ch{width:100%;height:160px;display:block}
+
+/* ---------- Controls ---------- */
+.ctl-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btn{
+  padding:11px 12px;border-radius:12px;font-weight:800;font-size:13.5px;background:var(--card2);border:1px solid var(--line);
+  transition:.15s;display:flex;align-items:center;justify-content:center;gap:6px
+}
+.btn:hover:not(:disabled){transform:translateY(-1px);border-color:var(--amber)}
+.btn.primary{background:linear-gradient(180deg,#ff8a2b,#e65a0a);border-color:#ff9a4a;color:#fff;box-shadow:0 6px 16px rgba(255,100,20,.35)}
+.btn.green{background:linear-gradient(180deg,#2fd48a,#14935a);border-color:#4ee6a2;color:#04210f}
+.btn.gold{background:linear-gradient(180deg,#ffd24a,#d89a12);border-color:#ffe38a;color:#2a1d02}
+.btn.red{background:linear-gradient(180deg,#ff6a5a,#c9382b);border-color:#ff9488;color:#fff}
+.btn.wide{grid-column:1/-1}
+.lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1.2px;margin:12px 0 6px;display:flex;justify-content:space-between}
+.lbl b{color:var(--cream)}
+.seg{display:flex;background:#0e0c0a;border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px}
+.seg button{flex:1;padding:8px 6px;border-radius:9px;background:transparent;font-weight:800;font-size:12.5px;color:var(--muted);transition:.15s}
+.seg button.on{background:linear-gradient(180deg,var(--orange),#d9570a);color:#fff;box-shadow:0 3px 10px rgba(255,100,20,.35)}
+input[type=range]{width:100%;accent-color:var(--orange);height:24px}
+.keys{font-size:11px;color:#7d7060;margin-top:10px;line-height:1.7}
+kbd{background:#0e0c0a;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;font-size:10.5px;color:var(--cream2)}
+
+/* ---------- Menu dock ---------- */
+.dock{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.dish{background:#15110e;border:1px solid var(--line);border-radius:12px;padding:8px 4px;text-align:center;transition:.15s}
+.dish:hover{transform:translateY(-2px);border-color:var(--tint);box-shadow:0 6px 14px -6px var(--tint)}
+.dish .em{font-size:26px;display:block}
+.dish .nm{font-size:10.5px;display:block;margin-top:1px;color:var(--cream2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dish .pr{font-size:10.5px;color:var(--green);font-weight:800}
+
+/* ---------- Feed ---------- */
+#feed{list-style:none;max-height:340px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;padding-right:3px}
+#feed li{display:flex;gap:7px;font-size:12px;padding:6px 8px;border-radius:9px;background:#15110e;border-left:3px solid #4a3f33;animation:slidein .25s ease;align-items:baseline}
+#feed li time{color:#7d7060;font-variant-numeric:tabular-nums;font-size:10.5px;flex-shrink:0}
+#feed li.done{border-left-color:var(--green)}
+#feed li.warn{border-left-color:var(--red)}
+#feed li.vip{border-left-color:var(--gold)}
+#feed li.cook{border-left-color:var(--amber)}
+#feed li.order{border-left-color:var(--blue)}
+#feed li.ach{border-left-color:#a78bfa}
+
+/* ---------- Upgrades & achievements ---------- */
+.upg{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.up{background:#15110e;border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.up h4{font-size:13px;display:flex;justify-content:space-between;gap:6px}
+.up p{font-size:11.5px;color:var(--muted);line-height:1.4;flex:1}
+.pips{display:flex;gap:4px}
+.pips i{width:16px;height:6px;border-radius:9px;background:#0c0a09;border:1px solid var(--line)}
+.pips i.on{background:var(--gold);border-color:var(--gold);box-shadow:0 0 8px rgba(255,210,74,.5)}
+.ach{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:9px}
+.badge-a{background:#15110e;border:1px solid var(--line);border-radius:14px;padding:10px;text-align:center;filter:grayscale(1) opacity(.45);transition:.4s}
+.badge-a.got{filter:none;border-color:#7c5cd6;background:linear-gradient(160deg,#2a2040,#17131f);box-shadow:0 6px 18px -8px #8b5cf6}
+.badge-a .em{font-size:28px;display:block}
+.badge-a b{font-size:12px;display:block;margin-top:3px}
+.badge-a span{font-size:10.5px;color:var(--muted)}
+
+/* ---------- Education ---------- */
+details.edu>summary{cursor:pointer;list-style:none;font-weight:800;font-size:15px;display:flex;align-items:center;gap:8px}
+details.edu>summary::-webkit-details-marker{display:none}
+details.edu>summary::after{content:"▾";margin-left:auto;transition:.2s;color:var(--amber)}
+details.edu[open]>summary::after{transform:rotate(180deg)}
+.edu-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px;margin-top:14px}
+.edu-card{background:#15110e;border:1px solid var(--line);border-radius:14px;padding:13px}
+.edu-card h4{font-size:14px;margin-bottom:6px;color:var(--amber)}
+.edu-card p{font-size:12.8px;line-height:1.6;color:var(--cream2);margin-bottom:8px}
+pre{background:#0b0908;border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-size:11.5px;overflow-x:auto;color:#ffd9a8;line-height:1.5;font-family:Consolas,'SF Mono',Menlo,monospace}
+.live{margin-top:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.inspect{list-style:none;counter-reset:q;display:flex;flex-direction:column;gap:4px;font-size:12px}
+.inspect li{counter-increment:q;display:flex;gap:8px;background:#0e0c0a;padding:5px 8px;border-radius:8px;align-items:center}
+.inspect li::before{content:counter(q);width:18px;height:18px;border-radius:50%;background:var(--orange);color:#fff;font-size:10.5px;font-weight:800;display:grid;place-items:center;flex-shrink:0}
+.inspect .tag{margin-left:auto;color:var(--muted);font-size:11px}
+.meter{height:12px;background:#0c0a09;border-radius:9px;overflow:hidden;margin:6px 0;border:1px solid var(--line)}
+.meter i{display:block;height:100%;width:0;transition:width .3s,background .3s}
+
+/* ---------- Overlays ---------- */
+.overlay{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:20px;background:rgba(10,8,6,.82);backdrop-filter:blur(8px)}
+.modal{
+  width:min(640px,100%);max-height:94vh;overflow:auto;background:linear-gradient(180deg,#2b221a,#1a1511);border:1px solid #5a4630;border-radius:26px;
+  padding:28px;text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.7);animation:modal .45s cubic-bezier(.2,1.2,.3,1)
+}
+@keyframes modal{from{opacity:0;transform:translateY(24px) scale(.94)}}
+.modal .logo{width:76px;height:76px;font-size:42px;margin:0 auto 12px;border-radius:22px}
+.modal h1{font-size:40px;letter-spacing:-1.5px;font-weight:900}
+.modal h1 b{color:var(--orange)}
+.modal .sub{color:var(--muted);margin:6px 0 18px;font-size:14px}
+.howto{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0 20px;text-align:left}
+.howto div{background:#15110e;border:1px solid var(--line);border-radius:14px;padding:11px;font-size:12.5px;line-height:1.5;color:var(--cream2)}
+.howto b{display:block;font-size:22px;margin-bottom:3px}
+.big{padding:15px 34px;font-size:17px;border-radius:16px}
+.sum-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:16px 0}
+.sum-grid div{background:#15110e;border:1px solid var(--line);border-radius:12px;padding:10px}
+.sum-grid b{display:block;font-size:20px}
+.sum-grid span{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+.bigstars{font-size:46px;letter-spacing:6px;color:var(--gold);text-shadow:0 0 20px rgba(255,210,74,.5);margin:6px 0}
+.bigstars .off{color:#4a4036;text-shadow:none}
+
+#banner{
+  position:fixed;left:50%;top:92px;z-index:90;transform:translate(-50%,-30px);opacity:0;pointer-events:none;transition:.35s;
+  padding:14px 28px;border-radius:18px;text-align:center;background:linear-gradient(180deg,#3b2a18,#241a11);border:2px solid var(--amber);
+  box-shadow:0 14px 40px rgba(0,0,0,.6),0 0 40px -8px var(--amber);max-width:92vw
+}
+#banner.show{opacity:1;transform:translate(-50%,0)}
+#banner.bad{border-color:var(--red);box-shadow:0 14px 40px rgba(0,0,0,.6),0 0 40px -8px var(--red)}
+#banner.good{border-color:var(--green);box-shadow:0 14px 40px rgba(0,0,0,.6),0 0 40px -8px var(--green)}
+#banner b{font-size:21px;display:block;letter-spacing:.5px}
+#banner span{font-size:13px;color:var(--cream2)}
+#toasts{position:fixed;right:18px;bottom:18px;z-index:95;display:flex;flex-direction:column;gap:9px;align-items:flex-end;pointer-events:none}
+.toast{
+  display:flex;gap:12px;align-items:center;min-width:250px;max-width:340px;padding:11px 15px;border-radius:15px;background:linear-gradient(135deg,#2c2142,#1b1527);
+  border:1px solid #8b5cf6;box-shadow:0 12px 30px rgba(0,0,0,.55);animation:toastin .45s cubic-bezier(.2,1.3,.3,1)
+}
+.toast.out{opacity:0;transform:translateX(40px);transition:.4s}
+.toast .em{font-size:30px}
+.toast b{display:block;font-size:13.5px}
+.toast span{font-size:12px;color:var(--cream2)}
+.toast.info{border-color:var(--amber);background:linear-gradient(135deg,#3b2a18,#241a11)}
+@keyframes toastin{from{opacity:0;transform:translateX(60px) scale(.9)}}
+#confetti{position:fixed;inset:0;z-index:98;pointer-events:none}
+.float{position:fixed;z-index:97;font-weight:900;font-size:20px;pointer-events:none;color:var(--green);text-shadow:0 2px 8px rgba(0,0,0,.7);animation:floatup 1.1s ease-out forwards}
+.float.bad{color:var(--red)}
+@keyframes floatup{from{opacity:1;transform:translateY(0) scale(1)}to{opacity:0;transform:translateY(-70px) scale(1.3)}}
+#pausedTag{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.8);z-index:60;font-size:30px;font-weight:900;letter-spacing:6px;padding:16px 34px;border-radius:20px;
+  background:rgba(17,15,13,.88);border:2px solid var(--amber);opacity:0;pointer-events:none;transition:.25s}
+#pausedTag.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+body.frozen .chef,body.frozen .fx span,body.frozen .bar i,body.frozen .serve,body.frozen .plate span{animation-play-state:paused!important}
+.shake{animation:shake .4s}
+@keyframes shake{20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}
+
+/* ---------- Responsive ---------- */
+@media(max-width:1100px){.layout{grid-template-columns:minmax(0,1fr)}.shiftbox{max-width:none;order:3;flex-basis:100%}}
+@media(max-width:760px){
+  .wrap{padding:12px 12px 40px}.top{padding:10px 12px}
+  .board{grid-template-columns:minmax(0,1fr)}.bbody{max-height:300px}
+  .howto{grid-template-columns:1fr}.sum-grid{grid-template-columns:repeat(2,1fr)}
+  .modal h1{font-size:30px}.tagline{display:none}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <div class="logo">🔥</div>
+    <div><div class="wordmark">Kitchen<b>OS</b></div><div class="tagline">Restaurant Kitchen Simulator</div></div>
+  </div>
+  <div class="shiftbox">
+    <div class="shiftrow"><span>SHIFT <b id="shiftNo">1</b> · <b id="shiftClock">3:00</b> left</span><span>Goal <b id="goalText">$0 / $650</b></span></div>
+    <div class="goal" id="goalBar"><i></i></div>
+    <div class="timebar"><i id="timeBar"></i></div>
+  </div>
+  <div class="top-actions">
+    <button class="iconbtn" id="btnSoundTop" title="Toggle sound (M)">🔊</button>
+    <button class="iconbtn" id="btnHelp" title="How to play">❓</button>
+  </div>
+</header>
+
+<div class="wrap">
+  <!-- Game HUD -->
+  <section class="hud" aria-label="Game status">
+    <div class="stat hero"><div class="lab">🏆 Score</div><div class="val" id="hScore">0</div><div class="sub">Best: <span id="hBest">0</span></div></div>
+    <div class="stat hero"><div class="lab">⭐ Restaurant rating</div><div style="margin-top:7px"><span class="stars">☆☆☆☆☆<i id="starFill">★★★★★</i></span></div><div class="sub"><span id="starNum">5.0</span> / 5.0</div></div>
+    <div class="stat hero"><div class="lab">🔥 Combo</div><div class="val combo" id="hCombo">x1.0</div><div class="sub" id="hComboSub">Serve fast to build it</div></div>
+    <div class="stat hero"><div class="lab">💵 Cash (spend in Upgrades)</div><div class="val" id="hCash" style="color:var(--green)">$50</div><div class="sub">Earned from every serve</div></div>
+  </section>
+  <section class="hud" style="margin-top:12px" aria-label="Live dashboard">
+    <div class="stat" style="--glow:rgba(255,122,26,.18)"><div class="lab">⏳ Orders waiting</div><div class="val" id="sWait">0</div><div class="sub">in the queue</div></div>
+    <div class="stat" style="--glow:rgba(255,182,39,.18)"><div class="lab">👨‍🍳 Being prepared</div><div class="val" id="sPrep">0</div><div class="sub" id="sReady">0 ready to serve</div></div>
+    <div class="stat" style="--glow:rgba(47,212,138,.18)"><div class="lab">✅ Completed</div><div class="val" id="sDone">0</div><div class="sub" id="sLost">0 walkouts</div></div>
+    <div class="stat" style="--glow:rgba(90,169,255,.18)"><div class="lab">⏱ Avg customer wait</div><div class="val" id="sAvg">0.0s</div><div class="sub">order → served</div></div>
+    <div class="stat" style="--glow:rgba(47,212,138,.18)"><div class="lab">💰 Total revenue</div><div class="val" id="sRev" style="color:var(--green)">$0</div><div class="sub" id="sTips">tips $0.00</div></div>
+    <div class="stat"><div class="lab">⚙️ Kitchen utilization</div><div class="val" id="sUtil">0%</div><div class="mini"><i id="utilBar" style="background:var(--amber)"></i></div></div>
+    <div class="stat"><div class="lab">😊 Satisfaction</div><div class="val" id="sSat">100%</div><div class="mini"><i id="satBar" style="background:var(--green)"></i></div></div>
+    <div class="stat" style="--glow:rgba(255,122,26,.18)"><div class="lab">📈 Orders / min</div><div class="val" id="sOpm">0.0</div><div class="sub">last 60 sim-seconds</div></div>
+  </section>
+
+  <div class="layout">
+    <div class="col">
+      <section class="panel" id="floorPanel">
+        <h2><span class="dot"></span>Kitchen Floor <small>4 independent stations · working in parallel</small></h2>
+        <div class="floor" id="floor"></div>
+      </section>
+
+      <section class="panel">
+        <h2>🧾 Kitchen Display <small>Tap <b style="color:var(--green)">SERVE</b> on ready tickets before customers lose patience</small></h2>
+        <div class="board">
+          <div class="bcol"><div class="bhead"><span>PENDING</span><span class="cnt" id="cWait">0</span></div><div class="bbody" id="colWait" data-empty="No orders waiting 🎉"></div></div>
+          <div class="bcol cook"><div class="bhead"><span>PREPARING</span><span class="cnt" id="cCook">0</span></div><div class="bbody" id="colCook" data-empty="Chefs are free"></div></div>
+          <div class="bcol ready"><div class="bhead"><span>READY TO SERVE</span><span class="cnt" id="cReady">0</span></div><div class="bbody" id="colReady" data-empty="Nothing on the pass"></div></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>📊 Live Analytics <small>sampled every 2 simulation-seconds</small></h2>
+        <div class="charts">
+          <div class="chart-card"><h3><span>Queue length</span><b id="qNow">0 waiting</b></h3><canvas class="ch" id="chQ"></canvas></div>
+          <div class="chart-card"><h3><span>Revenue over time</span><b id="rNow">$0</b></h3><canvas class="ch" id="chR"></canvas></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>🛠 Kitchen Upgrades <small>spend cash to grow your kitchen</small></h2>
+        <div class="upg" id="upgrades"></div>
+      </section>
+
+      <section class="panel">
+        <h2>🏅 Achievements <small id="achCount">0 / 0</small></h2>
+        <div class="ach" id="achGrid"></div>
+      </section>
+
+      <section class="panel">
+        <details class="edu" id="edu">
+          <summary>🎓 Computer Science Behind KitchenOS <span style="font-weight:500;color:var(--muted);font-size:12px">(tap to expand)</span></summary>
+          <div class="edu-grid">
+            <div class="edu-card"><h4>1 · FIFO Queue (First-In, First-Out)</h4>
+              <p>A FIFO queue serves items in the exact order they arrived — like a line at a counter. It is simple and fair, and enqueue / dequeue are both O(1). The downside: urgent items cannot skip ahead.</p>
+              <p><b>In KitchenOS:</b> every order gets an increasing <code>seq</code> number on arrival. In FIFO mode a free station always takes the waiting order for its menu with the lowest <code>seq</code>.</p>
+<pre>// FIFO comparator
+(a, b) => a.seq - b.seq</pre></div>
+            <div class="edu-card"><h4>2 · Priority Queue</h4>
+              <p>A priority queue always releases the highest-priority item first. Equal priorities must still be served in arrival order (a <em>stable</em> priority queue), so the tie-breaker is the FIFO sequence number. Production systems use a binary heap (O(log n)); KitchenOS holds so few tickets that a simple scan is fast enough.</p>
+              <p><b>In KitchenOS:</b> VIP (2) &gt; Rush (1) &gt; Normal (0). Switch the scheduler to <em>Priority</em> and watch VIP tickets jump the line.</p>
+<pre>// Priority comparator (stable)
+(a, b) => (b.priority - a.priority)
+       || (a.seq - b.seq)</pre></div>
+            <div class="edu-card"><h4>3 · Parallel Processing</h4>
+              <p>Parallel processing means several workers make progress at the same time. Our four stations are independent workers; the Grill never waits for the Salad station. JavaScript runs on one thread, so KitchenOS uses a <em>discrete-time simulation</em>: each tiny time-step advances every station by the same slice of simulated time, which behaves exactly like true parallelism.</p>
+<pre>for (const st of stations)
+  st.progress += dt * st.rate;</pre></div>
+            <div class="edu-card"><h4>4 · Resource Allocation</h4>
+              <p>Stations are limited resources and orders are jobs competing for them. The dispatcher matches each idle, working station with the best waiting job that it is able to cook. Breakdowns shrink capacity, upgrades and chef boosts raise each station's service rate, and <em>utilization</em> measures how busy the resources are.</p>
+<pre>if (st.idle &amp;&amp; !st.broken)
+  st.start(best(waitingFor(st)))</pre></div>
+            <div class="edu-card"><h4>5 · Arrival Rate, Waiting Time &amp; Congestion</h4>
+              <p>If customers arrive (λ) slower than the kitchen can serve (μ), queues stay short. As load ρ = λ/μ approaches 1 waiting time grows <em>non-linearly</em>, and above 1 the queue grows without limit. <b>Little's Law</b> links them: L = λ × W (average queue length = arrival rate × average wait).</p>
+              <p><b>Try it:</b> raise the arrival slider to 8–10, or press Rush Hour, and watch the queue chart and patience bars.</p></div>
+            <div class="edu-card"><h4>How the simulation clock works</h4>
+              <p>There is exactly one animation loop. Each frame advances <code>simTime</code> by <code>realDelta × speed</code> in small steps. Patience, cooking, random events and charts all read <code>simTime</code>, so Pause freezes everything and changing 1x / 2x / 5x only changes a multiplier — no extra timers are ever created.</p></div>
+          </div>
+          <div class="live">
+            <div class="edu-card"><h4>🔍 Live Scheduler Inspector</h4>
+              <p style="margin-bottom:6px">Mode: <b id="insMode">Priority</b> — next orders to be dispatched, in order:</p>
+              <ol class="inspect" id="inspector"></ol></div>
+            <div class="edu-card"><h4>🌡 Live Congestion Meter</h4>
+              <p style="margin-bottom:2px">Arrivals λ: <b id="cLam">0</b>/min · Capacity μ: <b id="cMu">0</b>/min</p>
+              <div class="meter"><i id="cBar"></i></div>
+              <p>Load ρ = <b id="cRho">0.00</b> — <span id="cMsg">Kitchen is relaxed.</span></p>
+              <p style="margin:0">Little's Law check: L ≈ <b id="cL">0</b> waiting.</p></div>
+          </div>
+        </details>
+      </section>
+    </div>
+
+    <aside class="col">
+      <section class="panel">
+        <h2>🎛 Control Room</h2>
+        <div class="ctl-grid">
+          <button class="btn primary" id="btnStart">▶ Start Shift</button>
+          <button class="btn" id="btnPause">⏸ Pause</button>
+          <button class="btn red wide" id="btnReset">↺ Reset Game</button>
+        </div>
+        <div class="lbl"><span>Spawn orders</span></div>
+        <div class="ctl-grid">
+          <button class="btn green" id="btnAdd">＋ Add Order</button>
+          <button class="btn gold" id="btnVip">👑 VIP Order</button>
+          <button class="btn red wide" id="btnRush">🚨 Activate Rush Hour</button>
+          <button class="btn wide" id="btnBoostAll" style="border-color:#7a5518;color:var(--amber)">⚡ Boost All Chefs</button>
+        </div>
+        <div class="lbl"><span>Customer arrivals</span><b id="freqLab">~11 / min</b></div>
+        <input type="range" id="freq" min="1" max="10" step="1" value="4" aria-label="Arrival frequency">
+        <div class="lbl"><span>Scheduler</span></div>
+        <div class="seg" id="segMode"><button data-mode="fifo">FIFO</button><button data-mode="priority" class="on">Priority</button></div>
+        <div class="lbl"><span>Simulation speed</span></div>
+        <div class="seg" id="segSpeed"><button data-speed="1" class="on">1x</button><button data-speed="2">2x</button><button data-speed="5">5x</button></div>
+        <div class="lbl"><span>Sound effects</span></div>
+        <div class="seg" id="segSound"><button data-snd="1" class="on">🔊 On</button><button data-snd="0">🔇 Off</button></div>
+        <div class="keys"><kbd>S</kbd> serve most urgent · <kbd>P</kbd> pause · <kbd>A</kbd> add · <kbd>V</kbd> VIP · <kbd>R</kbd> rush · <kbd>1</kbd>–<kbd>4</kbd> boost station · <kbd>M</kbd> mute</div>
+      </section>
+
+      <section class="panel">
+        <h2>🍽 Menu <small>tap a dish to place a custom order</small></h2>
+        <div id="menuDock"></div>
+      </section>
+
+      <section class="panel">
+        <h2>📡 Live Activity Feed <small>simulation time</small></h2>
+        <ul id="feed"></ul>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<!-- Overlays -->
+<div id="title" class="overlay">
+  <div class="modal">
+    <div class="logo">🔥</div>
+    <h1>Kitchen<b>OS</b></h1>
+    <div class="sub">Run the rush. Keep customers happy. Earn five stars.</div>
+    <div class="howto">
+      <div><b>🧾</b>Orders flow into the queue and are sent to the right station automatically.</div>
+      <div><b>👆</b>Tap <u>SERVE</u> on ready tickets fast to earn tips and build combos.</div>
+      <div><b>🛠</b>Hit the shift goal, spend cash on upgrades, and survive rushes &amp; breakdowns.</div>
+    </div>
+    <button class="btn primary big" id="btnTitleStart">▶ Start Shift 1</button>
+    <div class="sub" style="margin:14px 0 0;font-size:12px">Best score: <b id="titleBest">0</b></div>
+  </div>
+</div>
+<div id="summary" class="overlay hide"><div class="modal" id="summaryBox"></div></div>
+<div id="banner"></div>
+<div id="toasts"></div>
+<div id="pausedTag">⏸ PAUSED</div>
+<canvas id="confetti"></canvas>
+
+<script>
+(() => {
+'use strict';
+/* =====================================================================
+   KitchenOS — Restaurant Kitchen Management Simulator
+   One animation loop drives one simulation clock (simTime).
+   Every timer (cooking, patience, events, rush, boosts, charts) reads
+   simTime, so pause freezes everything and speed is just a multiplier.
+   ===================================================================== */
+const $ = s => document.querySelector(s);
+const rand = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const round2 = v => Math.round(v * 100) / 100;
+const money = v => '$' + v.toFixed(2);
+const money0 = v => '$' + Math.round(v).toLocaleString();
+const fmtClock = s => { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+
+/* ---------------- Static data ---------------- */
+const STATIONS = [
+  { id:'grill',  name:'Grill Station',  icon:'🔥', chef:'Chef Marco', avatar:'👨‍🍳', tint:'#ff6b2c', fx:['🔥','💨','🔥','💨'],
+    menu:[{n:'Burger',i:'🍔',p:9,t:8},{n:'Steak',i:'🥩',p:18,t:14},{n:'Grilled Chicken',i:'🍗',p:13,t:11}] },
+  { id:'fry',    name:'Fry Station',    icon:'🍟', chef:'Chef Yuki',  avatar:'👩‍🍳', tint:'#ffb627', fx:['💧','💨','💧','💨'],
+    menu:[{n:'Fries',i:'🍟',p:5,t:5},{n:'Wings',i:'🍖',p:12,t:9},{n:'Fried Chicken',i:'🐔',p:14,t:12}] },
+  { id:'salad',  name:'Salad Station',  icon:'🥗', chef:'Chef Priya', avatar:'🧑‍🍳', tint:'#2fd48a', fx:['🍃','🍅','🍃','🥒'],
+    menu:[{n:'Garden Salad',i:'🥗',p:8,t:5},{n:'Caesar Salad',i:'🥬',p:9,t:6},{n:'Veggie Wrap',i:'🌯',p:10,t:6}] },
+  { id:'dessert',name:'Dessert Station',icon:'🍰', chef:'Chef Sofia', avatar:'👩🏽‍🍳', tint:'#ff8fb1', fx:['✨','⭐','✨','💖'],
+    menu:[{n:'Cheesecake',i:'🍰',p:7,t:6},{n:'Brownie',i:'🍫',p:6,t:5},{n:'Ice Cream',i:'🍨',p:5,t:4}] }
+];
+const BY_ID = Object.fromEntries(STATIONS.map(s => [s.id, s]));
+const STATION_WEIGHTS = { grill:30, fry:28, salad:22, dessert:20 };
+const PRI_NAME = ['', 'RUSH', 'VIP'];
+const REPAIR_COST = 35, BOOST_LEN = 10, BOOST_CD = 28, BOOST_X = 1.6, RUSH_LEN = 30, SHIFT_LEN = 180;
+const SPEED_COST = lvl => Math.round(120 * Math.pow(1.7, lvl));
+const RUNNER_COST = [220, 420], COZY_COST = [160, 300, 480];
+const RUNNER_DELAY = [0, 4, 2];
+
+/* ---------------- Settings (survive reset) & state ---------------- */
+const settings = { sound:true, speed:1, mode:'priority', freq:4 };
+let best = 0;
+try { best = +localStorage.getItem('kitchenos_best') || 0; } catch (e) {}
+
+let S = null;
+function freshState() {
+  return {
+    status:'idle',            // idle | running | paused | ended
+    simTime:0, shiftTime:0, shift:1, goal:650,
+    shiftRevenue:0, shiftLost:0,
+    orders:[], seq:0, orderNum:1000,
+    stations: STATIONS.map(d => ({ def:d, order:null, progress:0, need:0, lvl:0, boostUntil:0, boostReadyAt:0, brokenUntil:0, served:0 })),
+    nextArrival:0, nextEvent:0,
+    stats:{ arrived:0, completed:0, lost:0, revenue:0, tips:0, waitSum:0, busy:0, cookSum:0, cookN:0, vipServed:0, completions:[], arrivals:[] },
+    outcomes:[], outSum:0,    // satisfaction of every resolved customer (0..1)
+    score:0, combo:0, maxCombo:0, cash:50,
+    rush:{ active:false, pending:false, until:0, served:0, lost:0, label:'' },
+    rushWins:0, criticWins:0, repairs:0, upgradesBought:0, fullBrigade:false, perfectShift:false,
+    runner:0, cozy:0,
+    ach:{}, qHist:[], rHist:[], sampleAt:0, closed:false
+  };
+}
+
+/* ---------------- Audio (WebAudio, no files) ---------------- */
+let actx = null;
+function tone(f, d = .12, type = 'sine', vol = .06, delay = 0) {
+  if (!settings.sound) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+    const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + delay;
+    o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .01); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + d + .02);
+  } catch (e) {}
+}
+const sfx = {
+  order:()=>tone(520,.08,'triangle',.05),
+  start:()=>{tone(392,.1,'triangle');tone(523,.1,'triangle',.06,.1);tone(784,.2,'triangle',.07,.2)},
+  ready:()=>tone(880,.12,'sine',.05),
+  serve:()=>{tone(988,.08,'square',.035);tone(1319,.18,'sine',.06,.07)},
+  lost:()=>{tone(200,.25,'sawtooth',.05);tone(150,.3,'sawtooth',.05,.12)},
+  alert:()=>{tone(740,.15,'square',.04);tone(520,.2,'square',.04,.18)},
+  ach:()=>{[523,659,784,1047].forEach((f,i)=>tone(f,.16,'triangle',.06,i*.09))},
+  boost:()=>{tone(600,.08,'sawtooth',.04);tone(900,.14,'sawtooth',.04,.07)},
+  click:()=>tone(660,.04,'triangle',.04),
+  win:()=>{[523,659,784,1047,1319].forEach((f,i)=>tone(f,.22,'triangle',.07,i*.1))}
+};
+
+/* ---------------- DOM refs ---------------- */
+const UI = { st:{} };
+const el = id => document.getElementById(id);
+const feedEl = el('feed'), floorEl = el('floor');
+const cols = { waiting: el('colWait'), cooking: el('colCook'), ready: el('colReady') };
+const ticketEls = new Map(); const colKeys = { waiting:'', cooking:'', ready:'' };
+
+/* ---------------- Build static UI ---------------- */
+function buildFloor() {
+  floorEl.innerHTML = '';
+  STATIONS.forEach((d, idx) => {
+    const root = document.createElement('div');
+    root.className = 'station'; root.style.setProperty('--tint', d.tint);
+    root.innerHTML = `
+      <div class="st-head"><div class="st-name">${d.icon} ${d.name}</div><span class="chip">IDLE</span></div>
+      <div class="stage">
+        <div class="fx">${d.fx.map(f => `<span>${f}</span>`).join('')}</div>
+        <div class="chef">${d.avatar}</div>
+        <div class="plate"><span>${d.icon}</span></div>
+        <div class="alarm">⚠ OUT OF ORDER</div>
+      </div>
+      <div class="st-body">
+        <div class="st-meta"><span><b>${d.chef}</b> <span class="lvl"></span></span><span class="q">0 queued</span></div>
+        <div class="orderline">Waiting for orders…</div>
+        <div class="bar"><i></i></div>
+        <div class="trow"><span class="timer">--</span><span class="pct">0%</span></div>
+        <div class="st-actions">
+          <button class="btn-s boost" title="Key ${idx + 1}">⚡ Boost</button>
+          <button class="btn-s repair hide">🔧 Repair</button>
+        </div>
+      </div>`;
+    floorEl.appendChild(root);
+    const q = s => root.querySelector(s);
+    UI.st[d.id] = { root, chip:q('.chip'), plate:q('.plate span'), lvl:q('.lvl'), q:q('.q'), line:q('.orderline'), bar:q('.bar i'),
+      timer:q('.timer'), pct:q('.pct'), boost:q('.boost'), repair:q('.repair'), cache:{} };
+    q('.boost').addEventListener('click', () => boostStation(d.id));
+    q('.repair').addEventListener('click', () => repairStation(d.id));
+  });
+}
+function buildMenu() {
+  const dock = el('menuDock'); dock.innerHTML = '';
+  STATIONS.forEach(d => {
+    const h = document.createElement('div');
+    h.className = 'lbl'; h.style.margin = '8px 0 5px'; h.innerHTML = `<span>${d.icon} ${d.name}</span>`;
+    dock.appendChild(h);
+    const g = document.createElement('div'); g.className = 'dock'; g.style.setProperty('--tint', d.tint);
+    d.menu.forEach(m => {
+      const b = document.createElement('button'); b.className = 'dish'; b.style.setProperty('--tint', d.tint);
+      b.innerHTML = `<span class="em">${m.i}</span><span class="nm">${m.n}</span><span class="pr">$${m.p}</span>`;
+      b.addEventListener('click', () => addCustom(d.id, m));
+      g.appendChild(b);
+    });
+    dock.appendChild(g);
+  });
+}
+/* Upgrades & achievements */
+const ACH = [
+  { id:'first', i:'🍽', t:'First Plate', d:'Serve your first order', f:S_ => S_.stats.completed >= 1 },
+  { id:'ten', i:'🔪', t:'Line Cook', d:'Serve 10 orders', f:S_ => S_.stats.completed >= 10 },
+  { id:'fifty', i:'👨‍🍳', t:'Kitchen Veteran', d:'Serve 50 orders', f:S_ => S_.stats.completed >= 50 },
+  { id:'combo', i:'🔥', t:'Combo Chef', d:'Reach a 5x combo streak', f:S_ => S_.maxCombo >= 5 },
+  { id:'rev250', i:'💵', t:'Cash Register', d:'Earn $250 revenue', f:S_ => S_.stats.revenue >= 250 },
+  { id:'rev1000', i:'💎', t:'Big Business', d:'Earn $1,000 revenue', f:S_ => S_.stats.revenue >= 1000 },
+  { id:'vip', i:'👑', t:'VIP Treatment', d:'Serve 3 VIP orders', f:S_ => S_.stats.vipServed >= 3 },
+  { id:'rush', i:'🚨', t:'Rush Crusher', d:'Handle a rush with zero walkouts', f:S_ => S_.rushWins >= 1 },
+  { id:'critic', i:'🕵️', t:"Critic's Choice", d:'Impress the food critic', f:S_ => S_.criticWins >= 1 },
+  { id:'brigade', i:'🧑‍🤝‍🧑', t:'Full Brigade', d:'All 4 stations cooking at once', f:S_ => S_.fullBrigade },
+  { id:'five', i:'⭐', t:'Five-Star Service', d:'Hold 4.5★ after 15 customers', f:S_ => S_.outcomes.length >= 15 && stars() >= 4.5 },
+  { id:'upg', i:'🛠', t:'Reinvest', d:'Buy an upgrade', f:S_ => S_.upgradesBought >= 1 },
+  { id:'fix', i:'🔧', t:'Fix-It Crew', d:'Repair a broken station', f:S_ => S_.repairs >= 1 },
+  { id:'perfect', i:'🏆', t:'Zero Waste', d:'Finish a shift with no walkouts', f:S_ => S_.perfectShift }
+];
+function buildAch() {
+  const g = el('achGrid'); g.innerHTML = '';
+  ACH.forEach(a => {
+    const d = document.createElement('div'); d.className = 'badge-a'; d.id = 'ach-' + a.id;
+    d.innerHTML = `<span class="em">${a.i}</span><b>${a.t}</b><span>${a.d}</span>`; g.appendChild(d);
+  });
+}
+const upEls = {};
+function buildUpgrades() {
+  const box = el('upgrades'); box.innerHTML = '';
+  const mk = (key, title, desc, onbuy) => {
+    const d = document.createElement('div'); d.className = 'up';
+    d.innerHTML = `<h4><span>${title}</span><span class="pips"></span></h4><p>${desc}</p><button class="btn gold"></button>`;
+    box.appendChild(d);
+    const btn = d.querySelector('button'); btn.addEventListener('click', onbuy);
+    upEls[key] = { pips:d.querySelector('.pips'), btn };
+  };
+  STATIONS.forEach(d => mk('sp_' + d.id, `${d.icon} ${d.name.split(' ')[0]} Tuning`, `+12% cooking speed per level for ${d.chef}. Max level 5.`, () => buyUpgrade('speed', d.id)));
+  mk('runner', '🏃 Auto-Runner', 'A runner serves ready plates for you: after 4s (lvl 1) or 2s (lvl 2). No more tapping!', () => buyUpgrade('runner'));
+  mk('cozy', '🛋 Cozy Dining Room', '+15% customer patience per level. Max level 3.', () => buyUpgrade('cozy'));
+}
+
+/* ---------------- Logging, toasts, banners ---------------- */
+function log(icon, text, cls = '') {
+  const li = document.createElement('li'); li.className = cls;
+  li.innerHTML = `<time>${fmtClock(S.simTime)}</time><span>${icon}</span><span>${text}</span>`;
+  feedEl.prepend(li);
+  while (feedEl.children.length > 70) feedEl.lastChild.remove();
+}
+function toast(icon, title, sub, cls = '') {
+  const d = document.createElement('div'); d.className = 'toast ' + cls;
+  d.innerHTML = `<span class="em">${icon}</span><div><b>${title}</b><span>${sub}</span></div>`;
+  const box = el('toasts'); box.appendChild(d);
+  while (box.children.length > 4) box.firstChild.remove();
+  setTimeout(() => { d.classList.add('out'); setTimeout(() => d.remove(), 420); }, 4200);
+}
+let bannerTimer = 0;
+function banner(icon, title, sub, cls = '') {
+  const b = el('banner'); b.className = cls; b.innerHTML = `<b>${icon} ${title}</b><span>${sub}</span>`;
+  void b.offsetWidth; b.classList.add('show');
+  clearTimeout(bannerTimer); bannerTimer = setTimeout(() => b.classList.remove('show'), 3000);
+}
+function floatText(txt, x, y, bad) {
+  const f = document.createElement('div'); f.className = 'float' + (bad ? ' bad' : ''); f.textContent = txt;
+  f.style.left = x + 'px'; f.style.top = y + 'px'; document.body.appendChild(f);
+  setTimeout(() => f.remove(), 1150);
+}
+
+/* ---------------- Confetti ---------------- */
+const cfv = el('confetti'), cctx = cfv.getContext('2d'); let parts = [], cfDirty = false;
+function burst(n = 140) {
+  const cols_ = ['#ff7a1a','#ffb627','#f6ead4','#2fd48a','#ff5a4d','#5aa9ff'];
+  for (let i = 0; i < n; i++) parts.push({
+    x:rand(innerWidth * .15, innerWidth * .85), y:rand(-40, innerHeight * .25), vx:rand(-160, 160), vy:rand(40, 280),
+    s:rand(6, 12), r:rand(0, 6.28), vr:rand(-8, 8), c:pick(cols_), life:rand(2.2, 3.8)
+  });
+}
+function stepConfetti(dt) {
+  if (!parts.length) { if (cfDirty) { cctx.clearRect(0, 0, cfv.width, cfv.height); cfDirty = false; } return; }
+  if (cfv.width !== innerWidth || cfv.height !== innerHeight) { cfv.width = innerWidth; cfv.height = innerHeight; }
+  cctx.clearRect(0, 0, cfv.width, cfv.height); cfDirty = true;
+  for (const p of parts) {
+    p.vy += 420 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.r += p.vr * dt; p.life -= dt;
+    cctx.save(); cctx.translate(p.x, p.y); cctx.rotate(p.r); cctx.globalAlpha = clamp(p.life, 0, 1);
+    cctx.fillStyle = p.c; cctx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); cctx.restore();
+  }
+  parts = parts.filter(p => p.life > 0 && p.y < cfv.height + 30);
+}
+
+/* =====================================================================
+   SIMULATION CORE
+   ===================================================================== */
+const stationRate = st => (1 + .12 * st.lvl) * (S.simTime < st.boostUntil ? BOOST_X : 1);
+const stationBroken = st => S.simTime < st.brokenUntil;
+const stationOf = id => S.stations.find(s => s.def.id === id);
+
+// Scheduling comparators — both are stable because seq is unique & increasing.
+const cmpFifo = (a, b) => a.seq - b.seq;
+const cmpPri = (a, b) => (b.priority - a.priority) || (a.seq - b.seq);
+const cmp = () => settings.mode === 'priority' ? cmpPri : cmpFifo;
+function bestOf(list) { const c = cmp(); let b = null; for (const o of list) if (!b || c(o, b) < 0) b = o; return b; }
+
+function weightedStation() {
+  let r = Math.random() * 100;
+  for (const d of STATIONS) { r -= STATION_WEIGHTS[d.id]; if (r <= 0) return d; }
+  return STATIONS[0];
+}
+function groupItems(items) {
+  const m = new Map();
+  items.forEach(i => { const e = m.get(i.n) || { i:i.i, n:i.n, c:0 }; e.c++; m.set(i.n, e); });
+  return [...m.values()];
+}
+
+function createOrder(opts = {}) {
+  const def = opts.station ? BY_ID[opts.station] : weightedStation();
+  let items = opts.items;
+  if (!items) {
+    const r = Math.random(), n = r < .5 ? 1 : r < .85 ? 2 : 3;
+    items = []; for (let k = 0; k < n; k++) items.push(pick(def.menu));
+  }
+  const pri = opts.priority || 0;
+  const base = items.reduce((a, i) => a + i.p, 0);
+  const mult = (pri === 2 ? 1.5 : pri === 1 ? 1.25 : 1) * (opts.critic ? 1.4 : 1);
+  const prep = items.reduce((a, i) => a + i.t, 0) * .8;
+  const patBase = opts.critic ? 42 : pri === 2 ? 44 : pri === 1 ? 38 : 54;
+  const diff = Math.max(.7, Math.pow(.97, S.shift - 1));
+  const patMax = (patBase + prep * .5) * (1 + .15 * S.cozy) * diff;
+  return {
+    id:++S.orderNum, seq:++S.seq, station:def.id, items, price:round2(base * mult), prep, priority:pri, critic:!!opts.critic,
+    rushWave:S.rush.active, createdAt:S.simTime, patMax, pat:patMax, state:'waiting', startedAt:null, readyAt:null, servedAt:null, counted:false
+  };
+}
+function spawn(opts) {
+  const o = createOrder(opts); S.orders.push(o);
+  S.stats.arrived++; S.stats.arrivals.push(S.simTime);
+  const d = BY_ID[o.station];
+  const txt = groupItems(o.items).map(g => `${g.c}× ${g.n}`).join(', ');
+  const tag = o.critic ? ' 🕵️ CRITIC' : o.priority === 2 ? ' 👑 VIP' : o.priority === 1 ? ' 🚨 RUSH' : '';
+  log(o.priority || o.critic ? '👑' : '🧾', `New order <b>#${o.id}</b>${tag} — ${txt} → ${d.name.split(' ')[0]} · ${money(o.price)}`, o.priority || o.critic ? 'vip' : 'order');
+  sfx.order();
+  return o;
+}
+function arrivalInterval() {
+  let m = 22 / settings.freq * Math.pow(.93, S.shift - 1);
+  if (S.rush.active) m *= .4;
+  return Math.max(.8, m * rand(.6, 1.4));
+}
+function spawnRandom() {
+  const r = Math.random();
+  let pri = 0;
+  if (S.rush.active && r < .4) pri = 1; else if (r < .08) pri = 2;
+  spawn({ priority:pri });
+}
+
+/* ---- Cooking lifecycle ---- */
+function startCooking(st, o) {
+  st.order = o; st.need = o.prep; st.progress = 0;
+  o.state = 'cooking'; o.startedAt = S.simTime;
+  log('👨‍🍳', `${st.def.chef} started <b>#${o.id}</b> (${(o.prep / stationRate(st)).toFixed(0)}s)`, 'cook');
+}
+function freeStation(st) { st.order = null; st.progress = 0; st.need = 0; }
+function finishCooking(st) {
+  const o = st.order; o.state = 'ready'; o.readyAt = S.simTime;
+  S.stats.cookSum += S.simTime - o.startedAt; S.stats.cookN++; st.served++;
+  freeStation(st);
+  log('🔔', `<b>#${o.id}</b> is ready on the pass`, 'done'); sfx.ready();
+}
+function dispatch() {
+  for (const st of S.stations) {
+    if (st.order || stationBroken(st)) continue;
+    const cands = S.orders.filter(o => o.state === 'waiting' && o.station === st.def.id);
+    if (cands.length) startCooking(st, bestOf(cands));
+  }
+}
+
+/* ---- Serving & losing customers ---- */
+function stars() {
+  const last = S.outcomes.slice(-20);
+  if (!last.length) return 5;
+  const avg = last.reduce((a, b) => a + b, 0) / last.length;
+  return clamp(.5 + 4.5 * avg, .5, 5);
+}
+function serveOrder(id, manual) {
+  const o = S.orders.find(x => x.id === id);
+  if (!o || o.state !== 'ready' || o.counted || S.status === 'ended') return false;
+  o.counted = true; o.state = 'done'; o.servedAt = S.simTime;
+  const frac = clamp(o.pat / o.patMax, 0, 1);
+  const tip = round2(o.price * .35 * frac);
+  S.combo = frac >= .4 ? S.combo + 1 : 0; S.maxCombo = Math.max(S.maxCombo, S.combo);
+  const mult = 1 + Math.min(S.combo, 12) * .1;
+  const gain = round2(o.price + tip);
+  S.stats.revenue = round2(S.stats.revenue + gain); S.stats.tips = round2(S.stats.tips + tip);
+  S.shiftRevenue = round2(S.shiftRevenue + gain); S.cash = round2(S.cash + gain);
+  S.stats.completed++; S.stats.waitSum += S.simTime - o.createdAt; S.stats.completions.push(S.simTime);
+  if (o.priority === 2) S.stats.vipServed++;
+  S.score += Math.round((o.price * 2 + frac * 60 + (o.priority ? 40 : 0)) * mult);
+  S.outcomes.push(frac); S.outSum += frac;
+  if (o.rushWave) S.rush.served++;
+  let extra = '';
+  if (o.critic) {
+    if (frac >= .5) { S.criticWins++; S.cash = round2(S.cash + 60); S.score += 300; extra = ' · 🕵️ Critic loved it! +$60';
+      toast('🕵️', 'Critic impressed!', 'A glowing review: +$60 and +300 score', 'info'); burst(60); sfx.win(); }
+    else { extra = ' · critic was unimpressed'; toast('🕵️', 'Critic unimpressed', 'Serve critics faster for a bonus', 'info'); }
+  }
+  const t = ticketEls.get(o.id);
+  if (t) { const r = t.getBoundingClientRect(); floatText('+' + money(gain), r.left + r.width / 2 - 24, r.top); }
+  log('✅', `Served <b>#${o.id}</b> ${manual ? '' : '(runner) '}· ${money(gain)} (tip ${money(tip)}) · x${mult.toFixed(1)} combo${extra}`, 'done');
+  sfx.serve();
+  el('hCombo').classList.remove('bump'); void el('hCombo').offsetWidth; el('hCombo').classList.add('bump');
+  S.orders = S.orders.filter(x => x.id !== o.id);
+  return true;
+}
+function loseCustomer(o) {
+  if (o.state === 'cooking') { const st = S.stations.find(s => s.order === o); if (st) freeStation(st); }
+  const wasState = o.state;
+  o.state = 'lost';
+  S.stats.lost++; S.shiftLost++; S.outcomes.push(0); S.combo = 0;
+  S.score = Math.max(0, S.score - 40);
+  if (o.rushWave) S.rush.lost++;
+  const t = ticketEls.get(o.id);
+  if (t) { const r = t.getBoundingClientRect(); floatText('😠 Walked out!', r.left + 10, r.top, true); }
+  log('😠', `Customer <b>#${o.id}</b> walked out${wasState === 'ready' ? ' (food went cold)' : ''}! −40 score`, 'warn');
+  sfx.lost(); floorPanelShake();
+  S.orders = S.orders.filter(x => x.id !== o.id);
+}
+function floorPanelShake() { const p = el('floorPanel'); p.classList.remove('shake'); void p.offsetWidth; p.classList.add('shake'); }
+function serveMostUrgent() {
+  const r = S.orders.filter(o => o.state === 'ready').sort((a, b) => a.pat / a.patMax - b.pat / b.patMax)[0];
+  if (r) serveOrder(r.id, true);
+}
+
+/* ---- Player actions ---- */
+function canAct() { return S.status === 'running' || S.status === 'paused'; }
+function addRandom() { if (!canAct()) return needStart(); spawn({}); }
+function addVip() { if (!canAct()) return needStart(); spawn({ priority:2 }); }
+function addCustom(stationId, item) { if (!canAct()) return needStart(); sfx.click(); spawn({ station:stationId, items:[item] }); }
+function needStart() { toast('▶', 'Start the shift first', 'Press Start Shift to open the kitchen', 'info'); }
+function boostStation(id) {
+  if (!canAct()) return;
+  const st = stationOf(id);
+  if (stationBroken(st) || S.simTime < st.boostReadyAt) return;
+  st.boostUntil = S.simTime + BOOST_LEN; st.boostReadyAt = S.simTime + BOOST_CD;
+  log('⚡', `${st.def.chef} is on a speed boost (+60%) for ${BOOST_LEN}s`, 'cook'); sfx.boost();
+}
+function boostAll() { S.stations.forEach(st => boostStation(st.def.id)); }
+function repairStation(id) {
+  const st = stationOf(id);
+  if (!stationBroken(st) || S.cash < REPAIR_COST || !canAct()) return;
+  S.cash = round2(S.cash - REPAIR_COST); st.brokenUntil = 0; S.repairs++;
+  log('🔧', `${st.def.name} repaired for ${money0(REPAIR_COST)}`, 'done'); sfx.click();
+}
+function buyUpgrade(kind, id) {
+  if (!canAct()) return;
+  let cost = 0;
+  if (kind === 'speed') { const st = stationOf(id); if (st.lvl >= 5) return; cost = SPEED_COST(st.lvl); if (S.cash < cost) return; S.cash = round2(S.cash - cost); st.lvl++; log('🛠', `${st.def.chef}'s station upgraded to level ${st.lvl}`, 'done'); }
+  else if (kind === 'runner') { if (S.runner >= 2) return; cost = RUNNER_COST[S.runner]; if (S.cash < cost) return; S.cash = round2(S.cash - cost); S.runner++; log('🛠', `Auto-Runner level ${S.runner} hired`, 'done'); }
+  else if (kind === 'cozy') { if (S.cozy >= 3) return; cost = COZY_COST[S.cozy]; if (S.cash < cost) return; S.cash = round2(S.cash - cost); S.cozy++; log('🛠', `Cozy Dining Room level ${S.cozy} — customers are more patient`, 'done'); }
+  S.upgradesBought++; sfx.ach();
+}
+
+/* ---- Rush hour ---- */
+function startRush(label) {
+  const R = S.rush;
+  if (R.active) { R.until += 10; return; }
+  if (!R.pending) { R.served = 0; R.lost = 0; }
+  R.active = true; R.pending = true; R.until = S.simTime + RUSH_LEN; R.label = label;
+  S.nextArrival = Math.min(S.nextArrival, S.simTime + 1);
+  banner('🚨', label.toUpperCase() + '!', 'Customers are flooding in — keep the line moving', 'bad');
+  log('🚨', `<b>${label}</b> started — arrivals ×2.5, more rush tickets`, 'warn'); sfx.alert();
+}
+function activateRush() { if (!canAct()) return needStart(); startRush('Rush Hour'); }
+function assessRush() {
+  const R = S.rush; R.pending = false;
+  if (R.lost === 0 && R.served >= 5) {
+    S.rushWins++; S.cash = round2(S.cash + 75); S.score += 400;
+    banner('🎉', 'RUSH CRUSHED!', `${R.served} orders served, zero walkouts · +$75 bonus`, 'good');
+    log('🎉', `Rush handled perfectly — ${R.served} served, 0 lost. Bonus +$75`, 'done'); burst(220); sfx.win();
+  } else {
+    banner('😮‍💨', 'Rush is over', `${R.served} served · ${R.lost} customer${R.lost === 1 ? '' : 's'} lost`, R.lost ? 'bad' : '');
+    log('😮‍💨', `Rush over: ${R.served} served, ${R.lost} lost`, R.lost ? 'warn' : 'order');
+  }
+}
+
+/* ---- Random events (driven by simTime) ---- */
+function breakdown() {
+  const c = S.stations.filter(s => !stationBroken(s));
+  if (c.length < 2) return;
+  const st = pick(c);
+  if (st.order) { const o = st.order; o.state = 'waiting'; o.startedAt = null; freeStation(st); log('↩️', `<b>#${o.id}</b> returned to the queue (keeps its place)`, 'warn'); }
+  st.brokenUntil = S.simTime + 14;
+  banner('⚠️', `${st.def.name.toUpperCase()} DOWN`, `Auto-fix in 14s, or pay ${money0(REPAIR_COST)} to repair now`, 'bad');
+  log('⚠️', `<b>${st.def.name}</b> broke down for 14s!`, 'warn'); sfx.alert();
+}
+function foodCritic() {
+  const d = weightedStation();
+  const items = [pick(d.menu), pick(d.menu)];
+  spawn({ station:d.id, items, priority:2, critic:true });
+  banner('🕵️', 'FOOD CRITIC ARRIVES', 'Serve their order quickly for a big bonus', '');
+}
+const EVENTS = [
+  { w:3, run:() => startRush('Lunch Rush') },
+  { w:3, run:breakdown },
+  { w:2, run:foodCritic }
+];
+function randomEvent() {
+  let r = Math.random() * EVENTS.reduce((a, e) => a + e.w, 0);
+  for (const e of EVENTS) { r -= e.w; if (r <= 0) return e.run(); }
+}
+
+/* ---- One simulation step (h is simulated seconds) ---- */
+function step(h) {
+  S.simTime += h; S.shiftTime += h;
+
+  // rush timeline
+  if (S.rush.active && S.simTime >= S.rush.until) { S.rush.active = false; log('🚨', 'Rush window closed — clear the remaining orders!', 'warn'); }
+
+  // arrivals
+  while (S.simTime >= S.nextArrival) { spawnRandom(); S.nextArrival += arrivalInterval(); }
+
+  // random events
+  if (S.simTime >= S.nextEvent) { randomEvent(); S.nextEvent = S.simTime + rand(28, 48); }
+
+  // station repairs / cooking progress (parallel workers)
+  let cooking = 0;
+  for (const st of S.stations) {
+    if (st.order) {
+      cooking++;
+      st.progress += h * stationRate(st);
+      S.stats.busy += h;
+      if (st.progress >= st.need) finishCooking(st);
+    }
+  }
+  if (cooking === 4) S.fullBrigade = true;
+
+  // customer patience
+  for (const o of S.orders.slice()) {
+    if (o.state === 'done' || o.state === 'lost') continue;
+    o.pat -= h;
+    if (o.pat <= 0) loseCustomer(o);
+  }
+
+  // runner upgrade
+  if (S.runner > 0) for (const o of S.orders.slice()) if (o.state === 'ready' && S.simTime - o.readyAt >= RUNNER_DELAY[S.runner]) serveOrder(o.id, false);
+
+  dispatch();
+
+  // rush assessment once every rush ticket has been resolved
+  if (S.rush.pending && !S.rush.active && !S.orders.some(o => o.rushWave)) assessRush();
+
+  // chart sampling
+  if (S.simTime >= S.sampleAt) {
+    S.qHist.push(S.orders.filter(o => o.state === 'waiting').length); S.rHist.push(S.stats.revenue);
+    if (S.qHist.length > 90) { S.qHist.shift(); S.rHist.shift(); }
+    S.sampleAt += 2;
+  }
+  const cut = S.simTime - 60;
+  while (S.stats.completions.length && S.stats.completions[0] < cut) S.stats.completions.shift();
+  while (S.stats.arrivals.length && S.stats.arrivals[0] < cut) S.stats.arrivals.shift();
+
+  checkAchievements();
+
+  // shift end / failure
+  if (S.outcomes.length >= 10 && stars() < 1.2) { S.closed = true; finishShift(); }
+  else if (S.shiftTime >= SHIFT_LEN) finishShift();
+}
+
+function checkAchievements() {
+  for (const a of ACH) {
+    if (S.ach[a.id] || !a.f(S)) continue;
+    S.ach[a.id] = true;
+    const d = el('ach-' + a.id); if (d) d.classList.add('got');
+    toast(a.i, 'Achievement unlocked!', `${a.t} — ${a.d}`); log('🏆', `Achievement: <b>${a.t}</b>`, 'ach'); sfx.ach();
+  }
+}
+
+/* ---- Game flow ---- */
+function goalFor(n) { return 650 + 220 * (n - 1); }
+function startGame() {
+  if (S.status !== 'idle') return;
+  S.status = 'running';
+  el('title').classList.add('hide');
+  S.nextArrival = S.simTime + 1.2; S.nextEvent = S.simTime + 30; S.sampleAt = S.simTime;
+  spawn({}); spawn({});
+  log('🍳', `Shift ${S.shift} started — goal ${money0(S.goal)}`, 'cook'); sfx.start();
+  updateControls();
+}
+function togglePause() {
+  if (S.status === 'running') { S.status = 'paused'; log('⏸', 'Simulation paused', 'order'); }
+  else if (S.status === 'paused') { S.status = 'running'; log('▶', 'Simulation resumed', 'order'); }
+  sfx.click(); updateControls();
+}
+function resetGame() {
+  S = freshState(); S.goal = goalFor(1);
+  ticketEls.forEach(t => t.remove()); ticketEls.clear(); colKeys.waiting = colKeys.cooking = colKeys.ready = '';
+  Object.values(cols).forEach(c => c.innerHTML = '');
+  feedEl.innerHTML = '';
+  Object.values(UI.st).forEach(u => u.cache = {});
+  document.querySelectorAll('.badge-a').forEach(b => b.classList.remove('got'));
+  parts = []; anim.score = anim.rev = 0; anim.cash = 50;
+  el('summary').classList.add('hide'); el('banner').classList.remove('show');
+  el('title').classList.remove('hide'); el('titleBest').textContent = best;
+  el('btnTitleStart').textContent = '▶ Start Shift 1';
+  log('🔄', 'Kitchen reset — all data cleared', 'order');
+  updateControls();
+}
+function nextShift() {
+  S.shift++; S.shiftTime = 0; S.shiftRevenue = 0; S.shiftLost = 0; S.goal = goalFor(S.shift);
+  S.orders = []; ticketEls.forEach(t => t.remove()); ticketEls.clear(); colKeys.waiting = colKeys.cooking = colKeys.ready = '';
+  Object.values(cols).forEach(c => c.innerHTML = '');
+  S.stations.forEach(st => { freeStation(st); st.brokenUntil = 0; st.boostUntil = 0; st.boostReadyAt = 0; });
+  S.rush = { active:false, pending:false, until:0, served:0, lost:0, label:'' };
+  S.combo = 0; S.closed = false;
+  S.nextArrival = S.simTime + 1.2; S.nextEvent = S.simTime + 30;
+  el('summary').classList.add('hide'); S.status = 'running';
+  spawn({}); spawn({});
+  log('🍳', `Shift ${S.shift} started — goal ${money0(S.goal)} (customers arrive faster!)`, 'cook'); sfx.start();
+  updateControls();
+}
+function finishShift() {
+  S.status = 'ended';
+  const rev = S.shiftRevenue, pass = !S.closed && rev >= S.goal;
+  const sat = S.outcomes.length ? S.outSum / S.outcomes.length : 1;
+  let stp = 0;
+  if (!S.closed) { if (rev >= S.goal * 1.3 && sat >= .7) stp = 3; else if (rev >= S.goal) stp = 2; else if (rev >= S.goal * .7) stp = 1; }
+  if (pass && S.shiftLost === 0) S.perfectShift = true;
+  checkAchievements();
+  const bonus = pass ? Math.round(rev - S.goal) : 0;
+  if (pass) { S.score += 250 * S.shift + bonus; }
+  if (S.score > best) { best = S.score; try { localStorage.setItem('kitchenos_best', String(best)); } catch (e) {} }
+  const title = S.closed ? '🚫 Kitchen Closed!' : pass ? `🎉 Shift ${S.shift} Complete!` : '😓 Shift Failed';
+  const sub = S.closed ? 'The health inspector shut you down — too many unhappy customers.' : pass ? 'The goal is met. Spend your cash on upgrades, then take the next shift!' : `You earned ${money0(rev)} but needed ${money0(S.goal)}.`;
+  el('summaryBox').innerHTML = `
+    <h1 style="font-size:32px">${title}</h1>
+    <div class="sub">${sub}</div>
+    <div class="bigstars">${[0,1,2].map(i => `<span class="${i < stp ? '' : 'off'}">★</span>`).join('')}</div>
+    <div class="sum-grid">
+      <div><b>${money0(rev)}</b><span>Shift revenue</span></div>
+      <div><b>${S.stats.completed}</b><span>Served (total)</span></div>
+      <div><b>${S.shiftLost}</b><span>Walkouts</span></div>
+      <div><b>${Math.round(sat * 100)}%</b><span>Satisfaction</span></div>
+      <div><b>${S.score.toLocaleString()}</b><span>Score</span></div>
+      <div><b>${best.toLocaleString()}</b><span>Best score</span></div>
+    </div>
+    ${pass ? `<button class="btn primary big" id="btnNext">▶ Start Shift ${S.shift + 1} (goal ${money0(goalFor(S.shift + 1))})</button>`
+           : `<button class="btn primary big" id="btnAgain">↺ Play Again</button>`}`;
+  el('summary').classList.remove('hide');
+  const n = el('btnNext'); if (n) n.addEventListener('click', nextShift);
+  const a = el('btnAgain'); if (a) a.addEventListener('click', () => { resetGame(); });
+  if (pass) { burst(200); sfx.win(); } else sfx.lost();
+  updateControls();
+}
+
+/* =====================================================================
+   RENDERING
+   ===================================================================== */
+const anim = { score:0, rev:0, cash:50 };
+const lastTxt = {};
+function setTxt(id, v) { if (lastTxt[id] !== v) { lastTxt[id] = v; el(id).textContent = v; } }
+
+function updateControls() {
+  const st = S.status;
+  el('btnStart').disabled = st !== 'idle';
+  el('btnPause').disabled = !(st === 'running' || st === 'paused');
+  el('btnPause').innerHTML = st === 'paused' ? '▶ Resume' : '⏸ Pause';
+  el('btnPause').classList.toggle('green', st === 'paused');
+  el('btnRush').disabled = S.rush.active || st === 'ended';
+  el('btnAdd').disabled = el('btnVip').disabled = st === 'ended';
+  document.body.classList.toggle('frozen', st !== 'running');
+  el('pausedTag').classList.toggle('show', st === 'paused');
+}
+function syncSettingsUI() {
+  document.querySelectorAll('#segMode button').forEach(b => b.classList.toggle('on', b.dataset.mode === settings.mode));
+  document.querySelectorAll('#segSpeed button').forEach(b => b.classList.toggle('on', +b.dataset.speed === settings.speed));
+  document.querySelectorAll('#segSound button').forEach(b => b.classList.toggle('on', (b.dataset.snd === '1') === settings.sound));
+  el('btnSoundTop').textContent = settings.sound ? '🔊' : '🔇';
+  el('freq').value = settings.freq;
+  el('freqLab').textContent = `~${Math.round(60 / (22 / settings.freq))} / min`;
+  el('insMode').textContent = settings.mode === 'priority' ? 'Priority (VIP > Rush > Normal, FIFO ties)' : 'FIFO (arrival order only)';
+}
+
+function renderStations() {
+  for (const st of S.stations) {
+    const u = UI.st[st.def.id], c = u.cache;
+    const broken = stationBroken(st), cooking = !!st.order && !broken, boosted = S.simTime < st.boostUntil;
+    const cls = 'station' + (cooking ? ' cooking' : '') + (broken ? ' broken' : '') + (boosted ? ' boosted' : '');
+    if (c.cls !== cls) { u.root.className = cls; c.cls = cls; }
+    const chip = broken ? 'OUT OF ORDER' : cooking ? (boosted ? '⚡ BOOSTED' : 'COOKING') : 'IDLE';
+    if (c.chip !== chip) { u.chip.textContent = chip; c.chip = chip; }
+    const waitN = S.orders.filter(o => o.state === 'waiting' && o.station === st.def.id).length;
+    const qt = waitN + ' queued'; if (c.q !== qt) { u.q.textContent = qt; c.q = qt; }
+    const lv = st.lvl ? '★'.repeat(st.lvl) : ''; if (c.lv !== lv) { u.lvl.textContent = lv; c.lv = lv; }
+    let line, plate, pct = 0, timer = '--';
+    if (cooking) {
+      const o = st.order; pct = clamp(st.progress / st.need, 0, 1) * 100;
+      timer = Math.max(0, (st.need - st.progress) / stationRate(st)).toFixed(1) + 's';
+      line = `<b>#${o.id}</b> ${groupItems(o.items).map(g => `${g.i}${g.c > 1 ? '×' + g.c : ''}`).join(' ')} ${o.priority === 2 ? '👑' : o.priority === 1 ? '🚨' : ''}`;
+      plate = o.items[0].i;
+    } else { line = broken ? '🔧 Awaiting repair…' : 'Waiting for orders…'; plate = st.def.icon; }
+    if (c.line !== line) { u.line.innerHTML = line; c.line = line; }
+    if (c.plate !== plate) { u.plate.textContent = plate; c.plate = plate; }
+    u.bar.style.width = pct.toFixed(1) + '%';
+    if (c.timer !== timer) { u.timer.textContent = timer; c.timer = timer; }
+    const pt = Math.round(pct) + '%'; if (c.pct !== pt) { u.pct.textContent = pt; c.pct = pt; }
+    // buttons
+    const cd = Math.ceil(st.boostReadyAt - S.simTime);
+    const bt = boosted ? `⚡ ${Math.ceil(st.boostUntil - S.simTime)}s` : cd > 0 ? `⚡ ${cd}s` : '⚡ Boost';
+    if (c.bt !== bt) { u.boost.textContent = bt; c.bt = bt; }
+    u.boost.disabled = cd > 0 || broken || !canAct();
+    u.repair.classList.toggle('hide', !broken);
+    if (broken) {
+      const rt = `🔧 Repair ${money0(REPAIR_COST)} · ${Math.ceil(st.brokenUntil - S.simTime)}s`;
+      if (c.rt !== rt) { u.repair.textContent = rt; c.rt = rt; }
+      u.repair.disabled = S.cash < REPAIR_COST || !canAct();
+    }
+  }
+}
+
+function makeTicket(o) {
+  const t = document.createElement('div'); t.className = 'ticket'; t.dataset.id = o.id;
+  const d = BY_ID[o.station];
+  const badges = (o.critic ? '<span class="badge critic">🕵️ CRITIC</span>' : '') + (o.priority ? `<span class="badge ${o.priority === 2 ? 'vip' : 'rush'}">${PRI_NAME[o.priority]}</span>` : '');
+  t.innerHTML = `<div class="tk-top"><b>#${o.id}</b>${badges}<span class="tk-st">${d.icon} ${d.name.split(' ')[0]}</span></div>
+    <div class="tk-items">${groupItems(o.items).map(g => `${g.i} ${g.c}× ${g.n}`).join('<br>')}</div>
+    <div class="tk-mid"><span class="mood">😊</span><div class="pbar"><i></i></div><span class="pt"></span></div>
+    <div class="cookbar hide"><i></i></div>
+    <div class="tk-foot"><span class="info"></span><button class="serve hide">✓ SERVE</button></div>`;
+  t._r = { mood:t.querySelector('.mood'), bar:t.querySelector('.pbar i'), pt:t.querySelector('.pt'), info:t.querySelector('.info'),
+           serve:t.querySelector('.serve'), cb:t.querySelector('.cookbar'), cbi:t.querySelector('.cookbar i'), c:{} };
+  return t;
+}
+function updateTicket(t, o, pos) {
+  const r = t._r, c = r.c, frac = clamp(o.pat / o.patMax, 0, 1);
+  r.bar.style.width = (frac * 100).toFixed(1) + '%';
+  const bc = frac > .5 ? '' : frac > .25 ? 'warn' : 'bad'; if (c.bc !== bc) { r.bar.className = bc; c.bc = bc; }
+  const mood = frac > .6 ? '😊' : frac > .3 ? '😐' : '😠'; if (c.mood !== mood) { r.mood.textContent = mood; c.mood = mood; }
+  const pt = Math.ceil(o.pat) + 's'; if (c.pt !== pt) { r.pt.textContent = pt; c.pt = pt; }
+  let info = '';
+  if (o.state === 'waiting') info = pos === 0 ? '⏭ Next up' : `#${pos + 1} in line`;
+  else if (o.state === 'cooking') { const st = S.stations.find(s => s.order === o); info = st ? `${st.def.chef.replace('Chef ', '👨‍🍳 ')}` : ''; }
+  else info = `Tip ≈ ${money(o.price * .35 * frac)}`;
+  info += ` · <span class="price">${money(o.price)}</span>`;
+  if (c.info !== info) { r.info.innerHTML = info; c.info = info; }
+  const showServe = o.state === 'ready'; if (c.ss !== showServe) { r.serve.classList.toggle('hide', !showServe); c.ss = showServe; }
+  const showCb = o.state === 'cooking'; if (c.sc !== showCb) { r.cb.classList.toggle('hide', !showCb); c.sc = showCb; }
+  if (showCb) { const st = S.stations.find(s => s.order === o); if (st) r.cbi.style.width = clamp(st.progress / st.need, 0, 1) * 100 + '%'; }
+  const pc = 'ticket' + (o.priority ? ' pri' + o.priority : '') + (o.critic ? ' critic' : ''); if (c.pc !== pc) { t.className = pc; c.pc = pc; }
+}
+function renderBoard() {
+  const g = { waiting:[], cooking:[], ready:[] };
+  for (const o of S.orders) if (g[o.state]) g[o.state].push(o);
+  g.waiting.sort(cmp()); g.cooking.sort((a, b) => a.startedAt - b.startedAt); g.ready.sort((a, b) => a.readyAt - b.readyAt);
+  const live = new Set();
+  for (const k of ['waiting', 'cooking', 'ready']) {
+    const list = g[k];
+    list.forEach((o, i) => {
+      live.add(o.id);
+      let t = ticketEls.get(o.id); if (!t) { t = makeTicket(o); ticketEls.set(o.id, t); }
+      updateTicket(t, o, i);
+    });
+    const key = list.map(o => o.id).join(',');
+    if (colKeys[k] !== key || list.some(o => ticketEls.get(o.id).parentNode !== cols[k])) {
+      list.forEach(o => cols[k].appendChild(ticketEls.get(o.id))); colKeys[k] = key;
+    }
+  }
+  for (const [id, t] of ticketEls) if (!live.has(id)) {
+    ticketEls.delete(id); t.classList.add('leaving'); setTimeout(() => t.remove(), 300);
+    for (const k in colKeys) colKeys[k] = '#';
+  }
+  setTxt('cWait', String(g.waiting.length)); setTxt('cCook', String(g.cooking.length)); setTxt('cReady', String(g.ready.length));
+  return g;
+}
+
+function renderHUD(g) {
+  const s = S.stats;
+  const sat = S.outcomes.length ? S.outSum / S.outcomes.length : 1;
+  const util = S.simTime > 0 ? clamp(s.busy / (4 * S.simTime), 0, 1) : 0;
+  const win = Math.min(60, S.simTime);
+  const opm = win >= 5 ? s.completions.length / (win / 60) : 0;
+  setTxt('sWait', String(g.waiting.length)); setTxt('sPrep', String(g.cooking.length));
+  setTxt('sReady', g.ready.length + ' ready to serve');
+  setTxt('sDone', String(s.completed)); setTxt('sLost', s.lost + (s.lost === 1 ? ' walkout' : ' walkouts'));
+  setTxt('sAvg', (s.completed ? s.waitSum / s.completed : 0).toFixed(1) + 's');
+  setTxt('sTips', 'tips ' + money(s.tips));
+  setTxt('sUtil', Math.round(util * 100) + '%'); el('utilBar').style.width = util * 100 + '%';
+  setTxt('sSat', Math.round(sat * 100) + '%'); el('satBar').style.width = sat * 100 + '%';
+  el('satBar').style.background = sat > .65 ? 'var(--green)' : sat > .4 ? 'var(--amber)' : 'var(--red)';
+  setTxt('sOpm', opm.toFixed(1));
+  const stv = stars(); el('starFill').style.width = (stv / 5 * 100) + '%'; setTxt('starNum', stv.toFixed(1));
+  const mult = 1 + Math.min(S.combo, 12) * .1;
+  setTxt('hCombo', 'x' + mult.toFixed(1)); el('hCombo').classList.toggle('hot', S.combo >= 5);
+  setTxt('hComboSub', S.combo ? `${S.combo} in a row` : 'Serve fast to build it');
+  setTxt('hBest', Math.max(best, S.score).toLocaleString());
+  // header
+  setTxt('shiftNo', String(S.shift)); setTxt('shiftClock', fmtClock(SHIFT_LEN - S.shiftTime));
+  setTxt('goalText', `${money0(S.shiftRevenue)} / ${money0(S.goal)}`);
+  const gp = clamp(S.shiftRevenue / S.goal, 0, 1) * 100; el('goalBar').firstElementChild.style.width = gp + '%'; el('goalBar').classList.toggle('done', gp >= 100);
+  el('timeBar').style.width = clamp(S.shiftTime / SHIFT_LEN, 0, 1) * 100 + '%';
+  setTxt('qNow', g.waiting.length + ' waiting'); setTxt('rNow', money0(s.revenue));
+}
+
+function renderUpgrades() {
+  const pips = (n, max) => Array.from({ length:max }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('');
+  const set = (key, lvl, max, cost) => {
+    const u = upEls[key], html = pips(lvl, max); if (u.pips.dataset.h !== html) { u.pips.innerHTML = html; u.pips.dataset.h = html; }
+    const txt = lvl >= max ? 'MAX LEVEL' : `Buy · ${money0(cost)}`; if (u.btn.textContent !== txt) u.btn.textContent = txt;
+    u.btn.disabled = lvl >= max || S.cash < cost || !canAct();
+  };
+  S.stations.forEach(st => set('sp_' + st.def.id, st.lvl, 5, SPEED_COST(st.lvl)));
+  set('runner', S.runner, 2, RUNNER_COST[S.runner] || 0);
+  set('cozy', S.cozy, 3, COZY_COST[S.cozy] || 0);
+  setTxt('achCount', Object.keys(S.ach).length + ' / ' + ACH.length);
+}
+
+function renderInspector(g) {
+  if (!el('edu').open) return;
+  const q = g.waiting.slice(0, 6);
+  const html = q.length ? q.map(o => `<li><b>#${o.id}</b> ${groupItems(o.items).map(x => x.i).join('')}<span class="tag">${PRI_NAME[o.priority] || 'NORMAL'} · seq ${o.seq} · ${BY_ID[o.station].name.split(' ')[0]}</span></li>`).join('') : '<li style="justify-content:center;color:var(--muted)">Queue is empty</li>';
+  if (lastTxt.ins !== html) { lastTxt.ins = html; el('inspector').innerHTML = html; }
+  const lam = S.stats.arrivals.length / (Math.min(60, Math.max(S.simTime, 5)) / 60);
+  const avgSvc = S.stats.cookN ? S.stats.cookSum / S.stats.cookN : 9;
+  const mu = S.stations.reduce((a, st) => a + (stationBroken(st) ? 0 : 60 / avgSvc * (1 + .12 * st.lvl)), 0);
+  const rho = mu ? lam / mu : 0;
+  setTxt('cLam', lam.toFixed(1)); setTxt('cMu', mu.toFixed(1)); setTxt('cRho', rho.toFixed(2));
+  const bar = el('cBar'); bar.style.width = clamp(rho, 0, 1.2) / 1.2 * 100 + '%';
+  bar.style.background = rho < .7 ? 'var(--green)' : rho < 1 ? 'var(--amber)' : 'var(--red)';
+  setTxt('cMsg', rho < .7 ? 'Kitchen is relaxed.' : rho < 1 ? 'Getting busy — queues will grow.' : 'Overloaded! The queue grows without limit.');
+  const avgW = S.stats.completed ? S.stats.waitSum / S.stats.completed : 0;
+  setTxt('cL', (lam / 60 * avgW).toFixed(1));
+}
+
+/* ---- Canvas charts ---- */
+function drawChart(cv, data, live, color, fmt, minMax) {
+  const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+  if (!w || !h) return;
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h);
+  const pts = data.concat([live]), padL = 38, padB = 18, padT = 8, padR = 10;
+  const max = Math.max(minMax, ...pts) * 1.15, iw = w - padL - padR, ih = h - padT - padB;
+  c.font = '10px sans-serif'; c.fillStyle = '#8b7f6c'; c.strokeStyle = 'rgba(255,255,255,.06)'; c.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) {
+    const y = padT + ih * i / 4; c.beginPath(); c.moveTo(padL, y); c.lineTo(w - padR, y); c.stroke();
+    c.fillText(fmt(max * (1 - i / 4)), 2, y + 3);
+  }
+  const n = pts.length, X = i => padL + (n > 1 ? iw * i / Math.max(n - 1, 12) : 0), Y = v => padT + ih * (1 - v / max);
+  c.fillText('older', padL, h - 4); c.fillText('now', w - padR - 22, h - 4);
+  if (n < 2) return;
+  c.beginPath(); c.moveTo(X(0), Y(pts[0]));
+  for (let i = 1; i < n; i++) { const mx = (X(i - 1) + X(i)) / 2; c.quadraticCurveTo(X(i - 1), Y(pts[i - 1]), mx, (Y(pts[i - 1]) + Y(pts[i])) / 2); }
+  c.lineTo(X(n - 1), Y(pts[n - 1]));
+  c.strokeStyle = color; c.lineWidth = 2.5; c.lineJoin = 'round'; c.stroke();
+  c.lineTo(X(n - 1), padT + ih); c.lineTo(X(0), padT + ih); c.closePath();
+  const gr = c.createLinearGradient(0, padT, 0, padT + ih); gr.addColorStop(0, color + '66'); gr.addColorStop(1, color + '00'); c.fillStyle = gr; c.fill();
+  const pulse = 4 + 2 * Math.sin(performance.now() / 250);
+  c.beginPath(); c.arc(X(n - 1), Y(pts[n - 1]), pulse, 0, 6.283); c.fillStyle = color; c.fill();
+}
+
+/* ---- main render ---- */
+let uiAcc = 0;
+function render(real) {
+  // eased counters
+  const k = Math.min(1, real * 8);
+  anim.score += (S.score - anim.score) * k; anim.rev += (S.stats.revenue - anim.rev) * k; anim.cash += (S.cash - anim.cash) * k;
+  if (Math.abs(S.score - anim.score) < .5) anim.score = S.score;
+  if (Math.abs(S.stats.revenue - anim.rev) < .5) anim.rev = S.stats.revenue;
+  if (Math.abs(S.cash - anim.cash) < .5) anim.cash = S.cash;
+  setTxt('hScore', Math.round(anim.score).toLocaleString());
+  setTxt('sRev', money0(anim.rev)); setTxt('hCash', money0(anim.cash));
+  renderStations();
+  uiAcc += real;
+  if (uiAcc >= .1) { uiAcc = 0; const g = renderBoard(); renderHUD(g); renderUpgrades(); renderInspector(g); }
+  drawChart(el('chQ'), S.qHist, S.orders.filter(o => o.state === 'waiting').length, '#ff7a1a', v => v.toFixed(0), 4);
+  drawChart(el('chR'), S.rHist, S.stats.revenue, '#2fd48a', v => '$' + Math.round(v), 50);
+}
+
+/* ---------------- The one and only loop ---------------- */
+let last = performance.now();
+function frame(now) {
+  const real = Math.min((now - last) / 1000, .1); last = now;
+  if (S.status === 'running') {
+    let dt = real * settings.speed;
+    while (dt > 1e-9 && S.status === 'running') { const h = Math.min(dt, .05); step(h); dt -= h; }
+  }
+  render(real); stepConfetti(real);
+  requestAnimationFrame(frame);
+}
+
+/* ---------------- Events wiring ---------------- */
+el('btnStart').addEventListener('click', startGame);
+el('btnTitleStart').addEventListener('click', startGame);
+el('btnPause').addEventListener('click', togglePause);
+el('btnReset').addEventListener('click', resetGame);
+el('btnAdd').addEventListener('click', addRandom);
+el('btnVip').addEventListener('click', addVip);
+el('btnRush').addEventListener('click', () => { activateRush(); updateControls(); });
+el('btnBoostAll').addEventListener('click', boostAll);
+el('btnHelp').addEventListener('click', () => { if (S.status === 'running') togglePause(); el('title').classList.remove('hide'); el('btnTitleStart').textContent = S.status === 'idle' ? '▶ Start Shift 1' : '▶ Back to the kitchen'; });
+el('freq').addEventListener('input', e => {
+  settings.freq = +e.target.value; syncSettingsUI();
+  if (S.status === 'running' || S.status === 'paused') S.nextArrival = Math.min(S.nextArrival, S.simTime + arrivalInterval());
+});
+el('segMode').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; settings.mode = b.dataset.mode; syncSettingsUI(); sfx.click();
+  log('🔀', `Scheduler switched to <b>${settings.mode === 'priority' ? 'Priority' : 'FIFO'}</b>`, 'order'); });
+el('segSpeed').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; settings.speed = +b.dataset.speed; syncSettingsUI(); sfx.click(); });
+el('segSound').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; settings.sound = b.dataset.snd === '1'; syncSettingsUI(); sfx.click(); });
+el('btnSoundTop').addEventListener('click', () => { settings.sound = !settings.sound; syncSettingsUI(); sfx.click(); });
+cols.ready.addEventListener('click', e => {
+  const b = e.target.closest('.serve'); if (!b) return;
+  const t = b.closest('.ticket'); if (t && S.status === 'running') serveOrder(+t.dataset.id, true);
+});
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+  const k = e.key.toLowerCase();
+  if (k === 'p') togglePause();
+  else if (k === 's' && S.status === 'running') serveMostUrgent();
+  else if (k === 'a') addRandom();
+  else if (k === 'v') addVip();
+  else if (k === 'r') { activateRush(); updateControls(); }
+  else if (k === 'm') { settings.sound = !settings.sound; syncSettingsUI(); }
+  else if (k >= '1' && k <= '4') boostStation(STATIONS[+k - 1].id);
+});
+// Keep the "Rush" button in sync when a rush ends by itself
+setInterval(() => { if (S) el('btnRush').disabled = S.rush.active || S.status === 'ended'; }, 400);
+
+/* ---------------- Boot ---------------- */
+buildFloor(); buildMenu(); buildAch(); buildUpgrades();
+S = freshState(); S.goal = goalFor(1);
+el('titleBest').textContent = best; syncSettingsUI(); updateControls();
+log('👋', 'Welcome to KitchenOS! Press Start Shift to open the kitchen.', 'order');
+requestAnimationFrame(frame);
+
+// Small hook so the simulation can be unit-tested headlessly
+window.__KOS = { get S() { return S; }, step, serveOrder, spawn, settings, resetGame, startGame, togglePause, cmp, bestOf, boostStation, breakdown, startRush, nextShift, finishShift };
+})();
+</script>
+</body>
+</html>
